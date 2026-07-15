@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2x2 Matrix Triangle Transformation Applet</title>
+  <style>
+    :root {
+      --ink: #263044;
+      --muted: #657184;
+      --red: #d92f45;
+      --purple: #67369b;
+      --grid: #d5d9df;
+      --fine-grid: #edf0f4;
+      --axis: #4b4f57;
+      --panel: rgba(255, 255, 255, .9);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: #f8fbff;
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    .applet {
+      width: min(1280px, 100%);
+      background: #fff;
+      border: 2px solid #8f8f8f;
+      box-shadow: 0 10px 30px rgba(34, 48, 68, .14);
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 350px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .graph-pane {
+      position: relative;
+      min-height: 720px;
+      overflow: hidden;
+      background: #fff;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 720px;
+      touch-action: none;
+    }
+    .side-panel {
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      padding: 18px;
+      background: #eef3fb;
+      border-left: 2px solid #d3dae6;
+    }
+    .controls {
+      display: grid;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #fff;
+      border: 1px solid rgba(115, 124, 140, .2);
+      border-radius: 8px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 74px 1fr 58px;
+      align-items: center;
+      gap: 10px;
+      font: 800 24px Georgia, serif;
+      color: #3b3f49;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #777;
+      touch-action: manipulation;
+    }
+    .value {
+      text-align: left;
+      min-width: 48px;
+    }
+    .coordinate-panel {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(115, 124, 140, .25);
+      display: grid;
+      gap: 7px;
+    }
+    .coord-title {
+      font: 800 17px "Segoe UI", Arial, sans-serif;
+      color: var(--red);
+      letter-spacing: .01em;
+    }
+    .coord-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 1fr;
+      align-items: center;
+      gap: 8px;
+      font: 800 16px "Segoe UI", Arial, sans-serif;
+      color: #3b3f49;
+    }
+    .coord-row input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #c9ced8;
+      border-radius: 6px;
+      padding: 6px 7px;
+      font: 700 15px "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    .matrix-panel {
+      padding: 16px 22px;
+      background: #fff;
+      border: 1px solid rgba(115, 124, 140, .2);
+      border-radius: 8px;
+      font: 800 30px Georgia, serif;
+      color: #40444e;
+      text-align: center;
+    }
+    .matrix {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      gap: 4px 26px;
+      padding: 0 18px;
+      position: relative;
+      vertical-align: middle;
+      line-height: 1.12;
+    }
+    .matrix::before,
+    .matrix::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 12px;
+      border-top: 3px solid #50545d;
+      border-bottom: 3px solid #50545d;
+    }
+    .matrix::before {
+      left: 0;
+      border-left: 3px solid #50545d;
+    }
+    .matrix::after {
+      right: 0;
+      border-right: 3px solid #50545d;
+    }
+    .view-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid rgba(115, 124, 140, .2);
+      border-radius: 8px;
+    }
+    .view-controls button {
+      border: 0;
+      border-radius: 6px;
+      background: #4b4f57;
+      color: white;
+      font: 800 16px "Segoe UI", Arial, sans-serif;
+      padding: 8px 11px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .info {
+      position: absolute;
+      left: 118px;
+      right: 96px;
+      bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 22px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid rgba(115, 124, 140, .2);
+      font: 800 20px Georgia, serif;
+      color: #333b50;
+    }
+    .red { color: var(--red); }
+    .purple { color: var(--purple); }
+    @media (max-width: 840px) {
+      .stage { grid-template-columns: 1fr; }
+      .graph-pane { min-height: 580px; }
+      canvas { height: 760px; }
+      .side-panel { border-left: 0; border-top: 2px solid #d3dae6; }
+      .matrix-panel { font-size: 24px; }
+      .info {
+        left: 16px;
+        right: 16px;
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="applet" aria-label="2 by 2 matrix triangle transformation applet">
+    <section class="stage">
+      <div class="graph-pane">
+        <canvas id="graph" aria-label="Coordinate graph showing a triangle transformed by a 2 by 2 matrix"></canvas>
+        <div class="info" aria-live="polite">
+          <span>det M = ad - bc = <span id="det">2.2</span></span>
+          <span>Original area = <span id="area0">1</span></span>
+          <span>Transformed area = <span id="area1">2.2</span></span>
+          <span id="orientation">orientation preserved</span>
+        </div>
+      </div>
+      <aside class="side-panel" aria-label="Transformation controls">
+        <div class="controls" aria-label="Matrix entry sliders">
+          <label class="row">a =
+            <input id="sliderA" type="range" min="-5" max="5" step="0.1" value="2.7">
+            <span id="valueA" class="value">2.7</span>
+          </label>
+          <label class="row">b =
+            <input id="sliderB" type="range" min="-5" max="5" step="0.1" value="1">
+            <span id="valueB" class="value">1</span>
+          </label>
+          <label class="row">c =
+            <input id="sliderC" type="range" min="-5" max="5" step="0.1" value="0.5">
+            <span id="valueC" class="value">0.5</span>
+          </label>
+          <label class="row">d =
+            <input id="sliderD" type="range" min="-5" max="5" step="0.1" value="1">
+            <span id="valueD" class="value">1</span>
+          </label>
+          <div class="coordinate-panel" aria-label="Triangle ABC coordinates">
+            <div class="coord-title">Triangle ABC coordinates</div>
+            <label class="coord-row">A
+              <input id="pointAX" type="number" step="0.1" value="1" aria-label="A x-coordinate">
+              <input id="pointAY" type="number" step="0.1" value="1" aria-label="A y-coordinate">
+            </label>
+            <label class="coord-row">B
+              <input id="pointBX" type="number" step="0.1" value="3" aria-label="B x-coordinate">
+              <input id="pointBY" type="number" step="0.1" value="1" aria-label="B y-coordinate">
+            </label>
+            <label class="coord-row">C
+              <input id="pointCX" type="number" step="0.1" value="2" aria-label="C x-coordinate">
+              <input id="pointCY" type="number" step="0.1" value="2" aria-label="C y-coordinate">
+            </label>
+          </div>
+        </div>
+        <div class="matrix-panel" aria-live="polite">
+          M =
+          <span class="matrix">
+            <span id="mA">2.7</span><span id="mB">1</span>
+            <span id="mC">0.5</span><span id="mD">1</span>
+          </span>
+        </div>
+        <div class="view-controls" aria-label="Coordinate plane scale controls">
+          <button id="zoomIn" type="button">Zoom +</button>
+          <button id="zoomOut" type="button">Zoom -</button>
+          <button id="fitView" type="button">Fit</button>
+          <button id="resetView" type="button">Reset view</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("graph");
+    const ctx = canvas.getContext("2d");
+    const zoomInBtn = document.getElementById("zoomIn");
+    const zoomOutBtn = document.getElementById("zoomOut");
+    const fitViewBtn = document.getElementById("fitView");
+    const resetViewBtn = document.getElementById("resetView");
+    const sliders = {
+      a: document.getElementById("sliderA"),
+      b: document.getElementById("sliderB"),
+      c: document.getElementById("sliderC"),
+      d: document.getElementById("sliderD")
+    };
+    const values = {
+      a: document.getElementById("valueA"),
+      b: document.getElementById("valueB"),
+      c: document.getElementById("valueC"),
+      d: document.getElementById("valueD"),
+      mA: document.getElementById("mA"),
+      mB: document.getElementById("mB"),
+      mC: document.getElementById("mC"),
+      mD: document.getElementById("mD"),
+      det: document.getElementById("det"),
+      area0: document.getElementById("area0"),
+      area1: document.getElementById("area1"),
+      orientation: document.getElementById("orientation")
+    };
+    const pointInputs = [
+      { x: document.getElementById("pointAX"), y: document.getElementById("pointAY") },
+      { x: document.getElementById("pointBX"), y: document.getElementById("pointBY") },
+      { x: document.getElementById("pointCX"), y: document.getElementById("pointCY") }
+    ];
+
+    const state = {
+      a: 2.7,
+      b: 1,
+      c: 0.5,
+      d: 1,
+      dragging: null,
+      panning: false,
+      panStart: null,
+      points: [
+        { label: "A", x: 1, y: 1 },
+        { label: "B", x: 3, y: 1 },
+        { label: "C", x: 2, y: 2 }
+      ]
+    };
+    const defaultView = { xMin: -0.9, xMax: 10.6, yMin: -4.7, yMax: 8.5 };
+    const view = { ...defaultView };
+
+    function fmt(n, digits = 2) {
+      return Number(n).toFixed(digits).replace("-0.00", "0.00").replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+    }
+    function transform(p) {
+      return {
+        x: state.a * p.x + state.b * p.y,
+        y: state.c * p.x + state.d * p.y
+      };
+    }
+    function determinant() {
+      return state.a * state.d - state.b * state.c;
+    }
+    function triangleArea(points) {
+      const [p, q, r] = points;
+      return Math.abs((p.x * (q.y - r.y) + q.x * (r.y - p.y) + r.x * (p.y - q.y)) / 2);
+    }
+    function niceStep(span, targetCount) {
+      const raw = Math.max(span / targetCount, 0.0001);
+      const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+      const n = raw / pow;
+      const mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+      return mult * pow;
+    }
+    function resetViewBounds() {
+      Object.assign(view, defaultView);
+      draw();
+    }
+    function zoomAt(screenX, screenY, factor) {
+      const g = graphRect();
+      const before = unmap(screenX, screenY);
+      const v = currentView();
+      const width = Math.max(1, Math.min(80, (v.xMax - v.xMin) * factor));
+      const height = Math.max(1, Math.min(80, (v.yMax - v.yMin) * factor));
+      view.xMin = before.x - (screenX - g.left) / g.width * width;
+      view.xMax = view.xMin + width;
+      view.yMax = before.y + (screenY - g.top) / g.height * height;
+      view.yMin = view.yMax - height;
+      draw();
+    }
+    function fitToTriangles() {
+      const transformed = state.points.map(transform);
+      const all = state.points.concat(transformed);
+      const xs = all.map(p => p.x);
+      const ys = all.map(p => p.y);
+      let minX = Math.min(...xs) - 1.2;
+      let maxX = Math.max(...xs) + 1.2;
+      let minY = Math.min(...ys) - 1.2;
+      let maxY = Math.max(...ys) + 1.2;
+      const g = graphRect();
+      const aspect = g.width / g.height;
+      let width = Math.max(4, maxX - minX);
+      let height = Math.max(4, maxY - minY);
+      if (width / height < aspect) width = height * aspect;
+      else height = width / aspect;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      view.xMin = cx - width / 2;
+      view.xMax = cx + width / 2;
+      view.yMin = cy - height / 2;
+      view.yMax = cy + height / 2;
+      draw();
+    }
+    function pointVisible(p) {
+      const v = currentView();
+      const marginX = (v.xMax - v.xMin) * 0.06;
+      const marginY = (v.yMax - v.yMin) * 0.06;
+      return p.x >= v.xMin + marginX &&
+        p.x <= v.xMax - marginX &&
+        p.y >= v.yMin + marginY &&
+        p.y <= v.yMax - marginY;
+    }
+    function ensureTrianglesVisible() {
+      const transformed = state.points.map(transform);
+      const all = state.points.concat(transformed);
+      if (!all.every(pointVisible)) {
+        fitToTriangles();
+        return true;
+      }
+      return false;
+    }
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    function size() {
+      const dpr = window.devicePixelRatio || 1;
+      return { w: canvas.width / dpr, h: canvas.height / dpr };
+    }
+    function graphRect() {
+      const { w, h } = size();
+      return { left: 88, right: 28, top: 16, bottom: 72, width: w - 116, height: h - 88 };
+    }
+    function currentView() {
+      const g = graphRect();
+      const xSpan = view.xMax - view.xMin;
+      const ySpan = view.yMax - view.yMin;
+      const xUnitsPerPixel = xSpan / g.width;
+      const yUnitsPerPixel = ySpan / g.height;
+      const cx = (view.xMin + view.xMax) / 2;
+      const cy = (view.yMin + view.yMax) / 2;
+      if (xUnitsPerPixel > yUnitsPerPixel) {
+        const equalYSpan = xUnitsPerPixel * g.height;
+        return { xMin: view.xMin, xMax: view.xMax, yMin: cy - equalYSpan / 2, yMax: cy + equalYSpan / 2 };
+      }
+      const equalXSpan = yUnitsPerPixel * g.width;
+      return { xMin: cx - equalXSpan / 2, xMax: cx + equalXSpan / 2, yMin: view.yMin, yMax: view.yMax };
+    }
+    function map(p) {
+      const g = graphRect();
+      const v = currentView();
+      return {
+        x: g.left + (p.x - v.xMin) / (v.xMax - v.xMin) * g.width,
+        y: g.top + (v.yMax - p.y) / (v.yMax - v.yMin) * g.height
+      };
+    }
+    function unmap(px, py) {
+      const g = graphRect();
+      const v = currentView();
+      return {
+        x: v.xMin + (px - g.left) / g.width * (v.xMax - v.xMin),
+        y: v.yMax - (py - g.top) / g.height * (v.yMax - v.yMin)
+      };
+    }
+    function drawArrow(a, b, color, width = 3) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const head = 18;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - head * Math.cos(angle - Math.PI / 7), b.y - head * Math.sin(angle - Math.PI / 7));
+      ctx.lineTo(b.x - head * Math.cos(angle + Math.PI / 7), b.y - head * Math.sin(angle + Math.PI / 7));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    function drawGrid() {
+      const { w, h } = size();
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      const v = currentView();
+      const xMinor = niceStep(v.xMax - v.xMin, 24);
+      const yMinor = niceStep(v.yMax - v.yMin, 24);
+      const xMajor = niceStep(v.xMax - v.xMin, 8);
+      const yMajor = niceStep(v.yMax - v.yMin, 7);
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--fine-grid").trim();
+      ctx.lineWidth = 1;
+      for (let x = Math.floor(v.xMin / xMinor) * xMinor; x <= v.xMax; x += xMinor) {
+        const a = map({ x, y: v.yMin });
+        const b = map({ x, y: v.yMax });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      for (let y = Math.floor(v.yMin / yMinor) * yMinor; y <= v.yMax; y += yMinor) {
+        const a = map({ x: v.xMin, y });
+        const b = map({ x: v.xMax, y });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--grid").trim();
+      ctx.lineWidth = 2;
+      for (let x = Math.floor(v.xMin / xMajor) * xMajor; x <= v.xMax; x += xMajor) {
+        const a = map({ x, y: v.yMin });
+        const b = map({ x, y: v.yMax });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      for (let y = Math.floor(v.yMin / yMajor) * yMajor; y <= v.yMax; y += yMajor) {
+        const a = map({ x: v.xMin, y });
+        const b = map({ x: v.xMax, y });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      const origin = map({ x: 0, y: 0 });
+      drawArrow(map({ x: v.xMin, y: 0 }), map({ x: v.xMax, y: 0 }), "#4b4f57", 3);
+      drawArrow(map({ x: 0, y: v.yMin }), map({ x: 0, y: v.yMax }), "#4b4f57", 3);
+      ctx.save();
+      ctx.fillStyle = "#444852";
+      ctx.font = "800 24px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let x = Math.floor(v.xMin / xMajor) * xMajor; x <= v.xMax; x += xMajor) {
+        if (Math.abs(x) < 1e-9) continue;
+        const p = map({ x, y: 0 });
+        if (p.x > 25 && p.x < w - 18 && origin.y > -25 && origin.y < h + 5) ctx.fillText(fmt(x, Math.abs(xMajor) < 1 ? 1 : 0), p.x, origin.y + 18);
+      }
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let y = Math.floor(v.yMin / yMajor) * yMajor; y <= v.yMax; y += yMajor) {
+        if (Math.abs(y) < 1e-9) continue;
+        const p = map({ x: 0, y });
+        if (p.y > 18 && p.y < h - 20 && origin.x > -10 && origin.x < w + 35) ctx.fillText(fmt(y, Math.abs(yMajor) < 1 ? 1 : 0), origin.x - 18, p.y);
+      }
+      ctx.font = "italic 34px Georgia, serif";
+      ctx.textAlign = "left";
+      ctx.fillText("x", Math.min(w - 42, Math.max(12, map({ x: v.xMax, y: 0 }).x - 40)), Math.min(h - 58, Math.max(20, origin.y - 46)));
+      ctx.fillText("y", Math.min(w - 42, Math.max(12, origin.x + 18)), Math.max(24, map({ x: 0, y: v.yMax }).y + 28));
+      ctx.restore();
+    }
+    function drawTriangle(points, color, fill, labels, draggable) {
+      const mapped = points.map(map);
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      mapped.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      mapped.forEach((p, i) => {
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, draggable ? 13 : 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = "800 34px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const offsets = labels[i].offset;
+        ctx.fillText(labels[i].text, p.x + offsets.x, p.y + offsets.y);
+      });
+      ctx.restore();
+    }
+    function draw() {
+      drawGrid();
+      const redLabels = [
+        { text: "A", offset: { x: -38, y: 20 } },
+        { text: "B", offset: { x: 38, y: 18 } },
+        { text: "C", offset: { x: 0, y: -36 } }
+      ];
+      const transformed = state.points.map(transform);
+      const purpleLabels = [
+        { text: "A'", offset: { x: 42, y: -30 } },
+        { text: "B'", offset: { x: 42, y: -30 } },
+        { text: "C'", offset: { x: 42, y: -32 } }
+      ];
+      drawTriangle(state.points, "#d92f45", "rgba(217,47,69,.12)", redLabels, true);
+      drawTriangle(transformed, "#67369b", "rgba(103,54,155,.12)", purpleLabels, false);
+      updateReadout();
+    }
+    function updatePointInputs() {
+      state.points.forEach((point, index) => {
+        const inputs = pointInputs[index];
+        if (document.activeElement !== inputs.x) inputs.x.value = fmt(point.x, 2);
+        if (document.activeElement !== inputs.y) inputs.y.value = fmt(point.y, 2);
+      });
+    }
+    function updateReadout() {
+      for (const key of ["a", "b", "c", "d"]) {
+        values[key].textContent = fmt(state[key], 1);
+        sliders[key].value = String(state[key]);
+      }
+      updatePointInputs();
+      values.mA.textContent = fmt(state.a, 1);
+      values.mB.textContent = fmt(state.b, 1);
+      values.mC.textContent = fmt(state.c, 1);
+      values.mD.textContent = fmt(state.d, 1);
+      const det = determinant();
+      const originalArea = triangleArea(state.points);
+      values.det.textContent = fmt(det);
+      values.area0.textContent = fmt(originalArea);
+      values.area1.textContent = fmt(Math.abs(det) * originalArea);
+      if (Math.abs(det) < 0.01) {
+        values.orientation.textContent = "determinant zero: triangle collapses";
+        values.orientation.className = "red";
+      } else if (det < 0) {
+        values.orientation.textContent = "orientation reversed";
+        values.orientation.className = "purple";
+      } else {
+        values.orientation.textContent = "orientation preserved";
+        values.orientation.className = "";
+      }
+    }
+    function readSliders() {
+      state.a = Number(sliders.a.value);
+      state.b = Number(sliders.b.value);
+      state.c = Number(sliders.c.value);
+      state.d = Number(sliders.d.value);
+      if (ensureTrianglesVisible()) return;
+      draw();
+    }
+    function readPointInputs() {
+      pointInputs.forEach((inputs, index) => {
+        const x = Number(inputs.x.value);
+        const y = Number(inputs.y.value);
+        if (Number.isFinite(x)) state.points[index].x = x;
+        if (Number.isFinite(y)) state.points[index].y = y;
+      });
+      if (ensureTrianglesVisible()) return;
+      draw();
+    }
+    function nearestOriginalPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      let best = null;
+      let bestDist = Infinity;
+      state.points.forEach((point, index) => {
+        const p = map(point);
+        const dist = Math.hypot(p.x - x, p.y - y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = index;
+        }
+      });
+      return bestDist <= 26 ? best : null;
+    }
+    canvas.addEventListener("pointerdown", e => {
+      const pointIndex = nearestOriginalPoint(e.clientX, e.clientY);
+      canvas.setPointerCapture(e.pointerId);
+      if (pointIndex === null) {
+        const rect = canvas.getBoundingClientRect();
+        state.panning = true;
+        state.panStart = { x: e.clientX - rect.left, y: e.clientY - rect.top, view: { ...currentView() } };
+        return;
+      }
+      state.dragging = pointIndex;
+    });
+    canvas.addEventListener("pointermove", e => {
+      const rect = canvas.getBoundingClientRect();
+      if (state.panning && state.panStart) {
+        const current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        const g = graphRect();
+        const dx = (current.x - state.panStart.x) / g.width * (state.panStart.view.xMax - state.panStart.view.xMin);
+        const dy = (current.y - state.panStart.y) / g.height * (state.panStart.view.yMax - state.panStart.view.yMin);
+        view.xMin = state.panStart.view.xMin - dx;
+        view.xMax = state.panStart.view.xMax - dx;
+        view.yMin = state.panStart.view.yMin + dy;
+        view.yMax = state.panStart.view.yMax + dy;
+        draw();
+        return;
+      }
+      if (state.dragging === null) return;
+      const p = unmap(e.clientX - rect.left, e.clientY - rect.top);
+      state.points[state.dragging].x = p.x;
+      state.points[state.dragging].y = p.y;
+      draw();
+    });
+    canvas.addEventListener("pointerup", e => {
+      state.dragging = null;
+      state.panning = false;
+      state.panStart = null;
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    });
+    canvas.addEventListener("pointercancel", () => { state.dragging = null; state.panning = false; state.panStart = null; });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 0.82 : 1.22);
+    }, { passive: false });
+    zoomInBtn.addEventListener("click", () => zoomAt(graphRect().left + graphRect().width / 2, graphRect().top + graphRect().height / 2, 0.82));
+    zoomOutBtn.addEventListener("click", () => zoomAt(graphRect().left + graphRect().width / 2, graphRect().top + graphRect().height / 2, 1.22));
+    fitViewBtn.addEventListener("click", fitToTriangles);
+    resetViewBtn.addEventListener("click", resetViewBounds);
+    Object.values(sliders).forEach(slider => slider.addEventListener("input", readSliders));
+    pointInputs.forEach(inputs => {
+      inputs.x.addEventListener("input", readPointInputs);
+      inputs.y.addEventListener("input", readPointInputs);
+    });
+    window.addEventListener("resize", resize);
+    resize();
+  </script>
+</body>
+</html>
+
+
